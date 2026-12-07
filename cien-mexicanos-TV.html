@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>100 Mexicanos Dijeron - Moderador</title>
+<style>
+  :root{
+    --bg:#0f172a;--panel:#1e293b;--panel-h:#334155;--gold:#fbbf24;
+    --team-a:#3b82f6;--team-b:#ec4899;--strike:#ef4444;--text:#f8fafc;
+    --muted:#94a3b8;--success:#22c55e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:var(--bg);color:var(--text);overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent}
+  body{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
+
+  /* ===== HEADER ===== */
+  header{background:linear-gradient(180deg,#1a2540,#0f172a);padding:8px 16px;
+    display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--gold);gap:12px}
+  h1{font-size:18px;letter-spacing:1px;color:var(--gold)}
+  .header-right{display:flex;align-items:center;gap:14px}
+  .round-info{font-size:14px;color:var(--muted)}
+  .round-info b{color:var(--text);font-size:16px}
+  .icon-btn{background:var(--panel-h);border:none;color:var(--text);font-size:18px;
+    width:42px;height:42px;border-radius:8px;cursor:pointer;transition:.2s}
+  .icon-btn:hover{background:#475569}
+  .icon-btn.off{opacity:.5}
+  .icon-btn.active{background:var(--gold);color:#000}
+
+  main{display:grid;grid-template-columns:210px 1fr 210px;gap:12px;padding:12px;overflow:hidden;min-height:0}
+
+  .team{background:var(--panel);border-radius:12px;padding:12px;display:flex;flex-direction:column;
+    gap:10px;border:3px solid transparent;transition:all .3s;overflow:hidden}
+  .team.control{border-color:var(--gold);box-shadow:0 0 20px rgba(251,191,36,.3)}
+  .team-a{border-left:6px solid var(--team-a)}
+  .team-b{border-right:6px solid var(--team-b)}
+
+  .team-name{font-size:16px;font-weight:bold;text-align:center;padding:4px;border-radius:6px;
+    outline:none;cursor:text}
+  .team-name:focus{background:var(--panel-h)}
+  .team-a .team-name{color:var(--team-a)}
+  .team-b .team-name{color:var(--team-b)}
+
+  .team-score{font-size:60px;font-weight:900;text-align:center;line-height:1;font-variant-numeric:tabular-nums}
+  .score-adjust{display:flex;gap:6px;justify-content:center}
+  .score-adjust button{flex:1;background:var(--panel-h);border:none;color:var(--text);
+    padding:6px;border-radius:6px;font-size:14px;cursor:pointer;font-weight:bold;transition:.2s}
+  .score-adjust button:hover{background:#475569}
+
+  .control-badge{text-align:center;font-size:11px;font-weight:bold;padding:6px;border-radius:4px;
+    background:var(--panel-h);color:var(--muted);letter-spacing:1px;cursor:pointer;transition:.2s}
+  .team.control .control-badge{background:var(--gold);color:#000;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+
+  .board-area{display:flex;flex-direction:column;gap:12px;overflow:hidden;min-height:0}
+  .question-box{background:linear-gradient(135deg,#1e3a8a,#312e81);border:3px solid var(--gold);
+    border-radius:12px;padding:14px 20px;font-size:20px;font-weight:bold;text-align:center;
+    min-height:80px;display:flex;align-items:center;justify-content:center;line-height:1.3}
+  .answer-board{display:flex;flex-direction:column;gap:6px;flex:1;overflow-y:auto;padding:4px}
+  .slot{background:linear-gradient(135deg,#1e293b,#0f172a);border:2px solid var(--panel-h);
+    border-radius:8px;padding:10px 16px;display:flex;align-items:center;gap:12px;
+    cursor:pointer;transition:all .2s;min-height:52px}
+  .slot:hover{border-color:var(--gold)}
+  .slot.revealed{background:linear-gradient(135deg,#1e40af,#1e3a8a);border-color:var(--gold);
+    box-shadow:0 0 15px rgba(251,191,36,.2);animation:revealFlash .5s}
+  @keyframes revealFlash{0%{transform:scale(.97)}50%{transform:scale(1.02)}100%{transform:scale(1)}}
+  .slot-number{background:var(--panel-h);color:var(--muted);width:32px;height:32px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px;flex-shrink:0}
+  .slot.revealed .slot-number{background:var(--gold);color:#000}
+  .slot-answer{flex:1;font-size:18px;font-weight:600}
+  .slot-points{font-size:22px;font-weight:900;color:var(--gold);min-width:60px;text-align:right;
+    font-variant-numeric:tabular-nums}
+
+  /* ===== Bottom bar ===== */
+  .bottom-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--panel);padding:8px 12px;border-radius:10px;flex-wrap:wrap}
+
+  .timer-block{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:10px;
+    border:2px solid transparent;transition:all .2s}
+  .timer-block.warn{border-color:var(--strike)}
+  .timer-block.done{border-color:var(--strike);background:#7f1d1d;animation:shake .4s 2}
+  .timer-display{display:flex;align-items:baseline;gap:2px;background:transparent;border:none;
+    color:var(--text);cursor:pointer;padding:4px 8px;border-radius:8px;font-family:inherit}
+  .timer-display:hover{background:var(--panel-h)}
+  .timer-state{font-size:14px;color:var(--muted);margin-right:6px;font-weight:bold}
+  .timer-num{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--gold);
+    line-height:1;min-width:54px;text-align:center}
+  .timer-unit{font-size:16px;color:var(--muted);font-weight:bold}
+  .timer-block.warn .timer-num{color:#f87171;animation:pulse .8s infinite}
+  .timer-block.done .timer-num{color:#fff}
+
+  .timer-settings{display:flex;gap:4px;flex-wrap:wrap}
+  .chip{background:var(--panel-h);border:none;color:var(--muted);font-size:11px;font-weight:bold;
+    padding:6px 8px;border-radius:6px;cursor:pointer;transition:.2s;font-family:inherit;letter-spacing:.5px}
+  .chip:hover{color:var(--text);background:#475569}
+  .chip.active{background:var(--gold);color:#000}
+  .chip.auto.active{background:var(--success);color:#000}
+
+  .strikes-block{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  .strikes-display{display:flex;align-items:center;gap:10px}
+  .strikes-display .label{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:1px}
+  .strikes{display:flex;gap:8px}
+  .strike-mark{width:32px;height:32px;border-radius:50%;background:var(--panel-h);
+    display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;
+    color:var(--muted);transition:all .3s}
+  .strike-mark.active{background:var(--strike);color:#fff;animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  .round-points{font-size:14px;color:var(--muted)}
+  .round-points b{color:var(--gold);font-size:22px;font-weight:900;margin-left:6px}
+
+  footer{background:var(--panel);padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;
+    justify-content:center;border-top:2px solid var(--panel-h)}
+  .btn{background:var(--panel-h);color:var(--text);border:none;padding:10px 14px;border-radius:8px;
+    font-size:13px;font-weight:bold;cursor:pointer;transition:all .2s;letter-spacing:.5px;font-family:inherit}
+  .btn:hover{background:#475569;transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn-gold{background:var(--gold);color:#000}
+  .btn-gold:hover{background:#fcd34d}
+  .btn-strike{background:var(--strike)}
+  .btn-strike:hover{background:#dc2626}
+  .btn-success{background:var(--success)}
+  .btn-success:hover{background:#16a34a}
+  .btn-danger{background:#7f1d1d}
+  .btn-danger:hover{background:#991b1b}
+
+  /* ===== FOCUS (clave para D-pad en TV) ===== */
+  .slot:focus{outline:3px solid var(--gold);outline-offset:2px;
+    border-color:var(--gold);box-shadow:0 0 25px rgba(251,191,36,.5);z-index:1;position:relative}
+  .control-badge:focus{outline:3px solid var(--gold);outline-offset:2px}
+  .btn:focus,.icon-btn:focus,.chip:focus,.timer-display:focus,.team-name:focus,
+  .score-adjust button:focus{outline:3px solid var(--gold);outline-offset:2px}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;
+    align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(8px)}
+  .overlay.show{display:flex;animation:fadeIn .3s}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .overlay-content{text-align:center;padding:40px}
+  .overlay-content h2{font-size:48px;color:var(--gold);margin-bottom:20px;
+    text-shadow:0 0 30px rgba(251,191,36,.5)}
+  .overlay-content p{font-size:22px;color:var(--text);margin-bottom:30px}
+
+  /* ===== MODO TV (10-foot UI) ===== */
+  body.tv-mode h1{font-size:22px}
+  body.tv-mode .round-info{font-size:18px}
+  body.tv-mode .round-info b{font-size:20px}
+  body.tv-mode .icon-btn{width:50px;height:50px;font-size:22px}
+  body.tv-mode .team{padding:16px;gap:14px}
+  body.tv-mode .team-name{font-size:20px}
+  body.tv-mode .team-score{font-size:84px}
+  body.tv-mode .score-adjust button{padding:10px;font-size:16px}
+  body.tv-mode .control-badge{font-size:15px;padding:12px;letter-spacing:2px}
+  body.tv-mode .question-box{font-size:26px;min-height:110px;padding:20px}
+  body.tv-mode .slot{min-height:68px;padding:14px 20px}
+  body.tv-mode .slot-number{width:44px;height:44px;font-size:18px}
+  body.tv-mode .slot-answer{font-size:22px}
+  body.tv-mode .slot-points{font-size:30px;min-width:80px}
+  body.tv-mode .timer-num{font-size:60px;min-width:80px}
+  body.tv-mode .timer-state{font-size:18px}
+  body.tv-mode .timer-unit{font-size:20px}
+  body.tv-mode .chip{padding:10px 14px;font-size:14px}
+  body.tv-mode .strike-mark{width:48px;height:48px;font-size:28px}
+  body.tv-mode .strikes-display .label{font-size:16px}
+  body.tv-mode .round-points{font-size:18px}
+  body.tv-mode .round-points b{font-size:28px}
+  body.tv-mode .btn{padding:14px 22px;font-size:16px}
+  body.tv-mode .overlay-content h2{font-size:64px}
+  body.tv-mode .overlay-content p{font-size:26px}
+
+  @media(max-width:900px){
+    main{display:flex;flex-direction:column;overflow-y:auto;gap:8px}
+    .team{flex-direction:row;align-items:center;gap:10px;padding:8px}
+    .team-name{flex:1;font-size:14px}
+    .team-score{font-size:32px}
+    .score-adjust{display:none}
+    .control-badge{font-size:10px;padding:4px 8px}
+    .board-area{flex:1;min-height:400px}
+    .question-box{font-size:16px;min-height:60px;padding:10px 14px}
+    .slot{min-height:44px;padding:8px 12px}
+    .slot-answer{font-size:15px}
+    .slot-points{font-size:18px}
+    h1{font-size:14px}
+    .bottom-bar{flex-direction:column;align-items:stretch;gap:6px}
+    .strikes-block{justify-content:space-between}
+    .timer-num{font-size:36px;min-width:44px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎤 100 MEXICANOS DIJERON</h1>
+  <div class="header-right">
+    <div class="round-info">Pregunta <b id="cardNum">1</b> / <span id="totalCards">20</span></div>
+    <button class="icon-btn" id="tvBtn" onclick="toggleTvMode()" title="Modo TV (D-pad)">📺</button>
+    <button class="icon-btn" id="soundBtn" onclick="toggleSound()" title="Sonido">🔊</button>
+  </div>
+</header>
+
+<main>
+  <aside class="team team-a" id="teamAEl">
+    <div class="team-name" contenteditable="true" id="nameA">Equipo A</div>
+    <div class="team-score" id="scoreA">0</div>
+    <div class="score-adjust">
+      <button onclick="adjustScore('A',-10)">−10</button>
+      <button onclick="adjustScore('A',10)">+10</button>
+    </div>
+    <div class="control-badge" data-team="A" tabindex="0" id="controlA" onclick="setControl('A')">SIN CONTROL</div>
+  </aside>
+
+  <section class="board-area">
+    <div class="question-box" id="questionBox">Presiona "Siguiente Pregunta" para comenzar</div>
+    <div class="answer-board" id="answerBoard"></div>
+
+    <div class="bottom-bar">
+      <div class="timer-block" id="timerBlock">
+        <button class="timer-display" onclick="toggleTimer()" title="Iniciar / Pausar (T)">
+          <span class="timer-state" id="timerState">▶</span>
+          <span class="timer-num" id="timerNum">20</span>
+          <span class="timer-unit">s</span>
+        </button>
+        <div class="timer-settings">
+          <button class="chip" onclick="restartCountdown()" title="Reiniciar">↺</button>
+          <button class="chip dur" data-dur="10" onclick="setDuration(10)">10s</button>
+          <button class="chip dur" data-dur="15" onclick="setDuration(15)">15s</button>
+          <button class="chip dur" data-dur="20" onclick="setDuration(20)">20s</button>
+          <button class="chip dur" data-dur="30" onclick="setDuration(30)">30s</button>
+          <button class="chip auto" id="autoChip" onclick="toggleAutoRestart()" title="Auto-reiniciar al responder">AUTO↻</button>
+        </div>
+      </div>
+      <div class="strikes-block">
+        <div class="strikes-display">
+          <span class="label">Strikes</span>
+          <div class="strikes" id="strikes"></div>
+        </div>
+        <div class="round-points">Puntos en juego: <b id="roundPoints">0</b></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="team team-b" id="teamBEl">
+    <div class="team-name" contenteditable="true" id="nameB">Equipo B</div>
+    <div class="team-score" id="scoreB">0</div>
+    <div class="score-adjust">
+      <button onclick="adjustScore('B',-10)">−10</button>
+      <button onclick="adjustScore('B',10)">+10</button>
+    </div>
+    <div class="control-badge" data-team="B" tabindex="0" id="controlB" onclick="setControl('B')">SIN CONTROL</div>
+  </aside>
+</main>
+
+<footer>
+  <button class="btn btn-gold" onclick="nextQuestion()">🎲 Siguiente Pregunta</button>
+  <button class="btn" onclick="prevQuestion()">◀ Anterior</button>
+  <button class="btn" onclick="revealAll()">👁 Revelar Todo</button>
+  <button class="btn btn-strike" onclick="addStrike()">❌ STRIKE</button>
+  <button class="btn btn-success" onclick="endRound('A')">🏆 Gana A</button>
+  <button class="btn btn-success" onclick="endRound('B')">🏆 Gana B</button>
+  <button class="btn btn-danger" onclick="resetRound()">🔄 Reiniciar Ronda</button>
+  <button class="btn btn-danger" onclick="resetGame()">🔁 Nuevo Juego</button>
+</footer>
+
+<div class="overlay" id="overlay" onclick="hideOverlay()">
+  <div class="overlay-content">
+    <h2 id="overlayTitle">¡STEAL!</h2>
+    <p id="overlayText">El equipo contrario tiene una oportunidad</p>
+    <button class="btn btn-gold" onclick="hideOverlay()">Continuar</button>
+  </div>
+</div>
+
+<script>
+/* ============ DATOS ============ */
+const CARDS = [
+  {q:"Además del pavo, ¿qué platillo nunca falta en una cena de Navidad?",
+   a:[["Pierna de cerdo",25],["Romeritos",20],["Bacalao",18],["Ensalada de manzana",15],["Tamales",10],["Pozole",7],["Espagueti",5]]},
+  {q:"¿Qué es lo primero que hace una persona al llegar a una fiesta navideña?",
+   a:[["Saludar a toda la familia",25],["Preguntar qué hay de comer",22],["Buscar dónde sentarse",18],["Llevar algo a la mesa",13],["Servirse una bebida",10],["Buscar a los niños",7],["Preguntar quién falta",5]]},
+  {q:"Menciona algo que siempre hace el tío durante la cena de Navidad.",
+   a:[["Contar los mismos chistes",25],["Se queda dormido",20],["Se sirve varias copas",18],["Habla de política",12],["Pone música a todo volumen",10],["Se acaba la comida",8],["Se pone a bailar",7]]},
+  {q:"¿Qué regalo navideño provoca una sonrisa falsa al recibirlo?",
+   a:[["Calcetines",25],["Ropa que no es de tu talla",20],["Tazas",17],["Desodorante",13],["Chocolates baratos",10],["Agendas",8],["Un regalo reciclado",7]]},
+  {q:"¿Qué es lo que más sobra después de la cena de Navidad?",
+   a:[["Ensalada de manzana",22],["Romeritos",20],["Pan",16],["Refresco",14],["Espagueti",12],["Bacalao",9],["Postres",7]]},
+  {q:"¿Qué frase dice una mamá mexicana durante la Navidad?",
+   a:[["¡No dejes comida en el plato!",25],["¡Ponte un suéter, hace frío!",20],["¡No estés abriendo el refrigerador!",17],["¡Ayúdame a recoger!",13],["¡No quiero que gasten tanto!",10],["¡Saluda a tu tía!",8],["¡Ya te serví, ahora cómetelo!",7]]},
+  {q:"¿Qué personaje navideño conocen prácticamente todos los niños?",
+   a:[["Santa Claus",40],["Los Reyes Magos",25],["Rodolfo el reno",12],["El Grinch",9],["Duendes navideños",6],["Frosty, el muñeco de nieve",5],["Mamá Claus",3]]},
+  {q:"¿Qué hace la gente cuando suena una canción navideña que todos conocen?",
+   a:[["Se pone a cantar",30],["Se pone a bailar",22],["La canta desafinando",18],["Graba un video",10],["Se ríe de alguien bailando",8],["Cambia la canción",7],["Se queda escuchando",5]]},
+  {q:"¿Qué es lo primero que desaparece de la mesa en una fiesta navideña?",
+   a:[["Los refrescos",22],["Los postres",20],["Las botanas",18],["El alcohol",15],["El espagueti",10],["El pan",8],["Las servilletas",7]]},
+  {q:"¿Qué excusa utiliza alguien para no ayudar a recoger después de la cena?",
+   a:[["Estoy muy lleno",25],["Me estoy quedando dormido",20],["Voy al baño",17],["Tengo que cuidar a los niños",12],["Estoy esperando que se me baje la comida",10],["Ya ayudé antes",9],["No sé dónde va cada cosa",7]]},
+  {q:"¿Qué cosa suele estar descompuesta o fallar durante una reunión familiar?",
+   a:[["El control de la televisión",22],["Las luces del árbol",20],["El equipo de sonido",17],["El internet",15],["El refrigerador",10],["La licuadora",9],["El horno",7]]},
+  {q:"¿Qué hace un mexicano cuando recibe un regalo que no le gusta?",
+   a:[["Dice: ¡Muchas gracias!",30],["Sonríe y finge emoción",22],["Abraza a quien se lo dio",15],["Dice que justo necesitaba uno",12],["Lo guarda para después",9],["Se lo regala a alguien más",7],["Pregunta dónde lo compraron",5]]},
+  {q:"¿Qué bebida es típica en una reunión navideña mexicana?",
+   a:[["Ponche",30],["Sidra",20],["Refresco",16],["Rompope",12],["Cerveza",10],["Chocolate caliente",7],["Atole",5]]},
+  {q:"¿Qué es lo que más discuten los familiares al organizar la cena de Navidad?",
+   a:[["Quién va a cocinar",25],["Quién lleva qué platillo",20],["A qué hora se cena",17],["Dónde se van a sentar",12],["Qué música poner",10],["Quién pone la casa",9],["Quién lava los trastes",7]]},
+  {q:"¿Qué hace alguien cuando se queda dormido en plena fiesta navideña?",
+   a:[["Se duerme en el sillón",30],["Se queda dormido en una silla",20],["Se va a acostar a una cama",18],["Se duerme en el coche",10],["Se queda dormido viendo televisión",9],["Lo despiertan para la foto",7],["Niega que estaba dormido",6]]},
+  {q:"¿Qué cosa se le olvida comprar a alguien cuando va al supermercado para Navidad?",
+   a:[["Hielo",25],["Refresco",20],["Servilletas",15],["Limones",12],["Pan",10],["Vasos desechables",10],["Bolsas de basura",8]]},
+  {q:"¿Qué es lo que más hacen los niños durante la Navidad?",
+   a:[["Abrir regalos",30],["Jugar con juguetes nuevos",22],["Comer dulces",15],["Correr por toda la casa",12],["Jugar con sus primos",10],["Ver películas navideñas",6],["Preguntar cuándo llega Santa",5]]},
+  {q:"¿Qué tipo de persona nunca falta en una fiesta familiar?",
+   a:[["El que cuenta chistes",22],["El que siempre llega tarde",20],["El que no deja de comer",18],["El que pone la música",14],["El que se queda dormido",11],["El que toma muchas fotos",8],["El que critica todo",7]]},
+  {q:"¿Qué es lo primero que hace la gente el 25 de diciembre?",
+   a:[["Recalentar la cena",28],["Abrir los regalos",22],["Dormir hasta tarde",18],["Levantarse a recoger",12],["Visitar a otros familiares",9],["Ver películas",6],["Comer recalentado en pijama",5]]},
+  {q:"¿Qué propósito de Año Nuevo abandona la mayoría de las personas antes de febrero?",
+   a:[["Hacer ejercicio",30],["Bajar de peso",22],["Ahorrar dinero",16],["Comer saludable",12],["Dejar de tomar refresco",8],["Levantarse temprano",7],["Aprender algo nuevo",5]]}
+];
+const TARGET = 300;
+const KEY = 'cien-mexicanos-v2';
+
+/* ============ AUDIO ============ */
+const SOUNDS = {
+  reveal:   './sounds/reveal.mp3',
+  strike:   './sounds/strike.mp3',
+  round:    './sounds/round.mp3',
+  champion: './sounds/champion.mp3'
+};
+const POOL_SIZE = 3;
+const audioPool = {};
+const warned = new Set();
+
+function preloadSounds(){
+  for(const [name, src] of Object.entries(SOUNDS)){
+    const pool = [];
+    for(let i=0; i<POOL_SIZE; i++){
+      const a = new Audio();
+      a.src = src;
+      a.preload = 'auto';
+      a.volume = 1;
+      a.addEventListener('error', ()=>{
+        if(!warned.has(src)){ warned.add(src); console.warn(`[100MX] No se pudo cargar: ${src}`); }
+      }, { once:true });
+      a.load();
+      pool.push(a);
+    }
+    audioPool[name] = { pool, idx: 0 };
+  }
+}
+function playSound(name){
+  if(!state.sound) return;
+  const entry = audioPool[name];
+  if(!entry) return;
+  const a = entry.pool[entry.idx];
+  entry.idx = (entry.idx + 1) % entry.pool.length;
+  try{
+    a.currentTime = 0;
+    const p = a.play();
+    if(p && typeof p.catch === 'function') p.catch(()=>{});
+  }catch(e){}
+}
+
+/* ============ ESTADO ============ */
+function freshState(){
+  return {
+    cardIndex:0, strikes:0, control:'A',
+    scores:{A:0,B:0}, names:{A:'Equipo A',B:'Equipo B'},
+    revealed:[], gameWon:false, sound:true, tvMode:false,
+    timer:{ duration:20, remaining:20, running:false, autoRestart:true }
+  };
+}
+function loadState(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(!s) return freshState();
+    const f = freshState();
+    const m = {...f, ...s,
+      scores:{...f.scores, ...(s.scores||{})},
+      names:{...f.names, ...(s.names||{})},
+      timer:{...f.timer, ...(s.timer||{})}};
+    if(typeof m.cardIndex!=='number' || m.cardIndex<0 || m.cardIndex>=CARDS.length) m.cardIndex=0;
+    if(!['A','B'].includes(m.control)) m.control='A';
+    if(typeof m.sound!=='boolean') m.sound = true;
+    if(typeof m.tvMode!=='boolean') m.tvMode = false;
+    if(typeof m.timer.duration!=='number' || m.timer.duration<5 || m.timer.duration>120) m.timer.duration=20;
+    if(typeof m.timer.autoRestart!=='boolean') m.timer.autoRestart = true;
+    m.timer.remaining = m.timer.duration;
+    m.timer.running = false;
+    const len = CARDS[m.cardIndex].a.length;
+    if(!Array.isArray(m.revealed) || m.revealed.length!==len) m.revealed = new Array(len).fill(false);
+    return m;
+  }catch(e){ return freshState(); }
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+let state = loadState();
+let pendingAdvance = false;
+
+function card(){ return CARDS[state.cardIndex]; }
+function roundPoints(){
+  let s = 0;
+  card().a.forEach((_,i)=>{ if(state.revealed[i]) s += card().a[i][1]; });
+  return s;
+}
+
+/* ============ CONTADOR ============ */
+let timerInterval = null;
+let timerEndAt = 0;
+
+function startTimer(){
+  if(state.timer.remaining <= 0) return;
+  stopInterval();
+  state.timer.running = true;
+  timerEndAt = Date.now() + state.timer.remaining * 1000;
+  timerInterval = setInterval(timerTick, 100);
+  updateTimerDisplay();
+}
+function stopInterval(){
+  if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
+}
+function timerTick(){
+  const rem = Math.max(0, Math.ceil((timerEndAt - Date.now())/1000));
+  if(rem !== state.timer.remaining){
+    state.timer.remaining = rem;
+    updateTimerDisplay();
+    if(rem === 0){ stopInterval(); state.timer.running = false; }
+  }
+}
+function pauseTimer(){
+  if(state.timer.running){
+    state.timer.remaining = Math.max(0, Math.ceil((timerEndAt - Date.now())/1000));
+  }
+  state.timer.running = false;
+  stopInterval();
+  updateTimerDisplay();
+}
+function resetTimer(startAfter = false){
+  stopInterval();
+  state.timer.remaining = state.timer.duration;
+  state.timer.running = false;
+  if(startAfter) startTimer();
+  else updateTimerDisplay();
+}
+function toggleTimer(){
+  if(state.timer.running) pauseTimer();
+  else if(state.timer.remaining > 0) startTimer();
+  else resetTimer(true);
+}
+function restartCountdown(){
+  const wasRunning = state.timer.running;
+  resetTimer(wasRunning);
+}
+function setDuration(sec){
+  state.timer.duration = sec;
+  resetTimer(false);
+  save();
+}
+function toggleAutoRestart(){
+  state.timer.autoRestart = !state.timer.autoRestart;
+  updateTimerDisplay();
+  save();
+}
+function onAnswerGiven(){ resetTimer(state.timer.autoRestart); }
+
+function updateTimerDisplay(){
+  const block = document.getElementById('timerBlock');
+  const num = document.getElementById('timerNum');
+  const st = document.getElementById('timerState');
+  if(!block || !num) return;
+  num.textContent = state.timer.remaining;
+  block.classList.toggle('running', state.timer.running);
+  block.classList.toggle('paused', !state.timer.running && state.timer.remaining > 0);
+  block.classList.toggle('warn', state.timer.running && state.timer.remaining > 0 && state.timer.remaining <= 5);
+  block.classList.toggle('done', state.timer.remaining === 0);
+  if(state.timer.remaining === 0) st.textContent = '⏰';
+  else if(state.timer.running) st.textContent = '⏸';
+  else st.textContent = '▶';
+  document.querySelectorAll('.chip.dur').forEach(b=>{
+    b.classList.toggle('active', parseInt(b.dataset.dur) === state.timer.duration);
+  });
+  const auto = document.getElementById('autoChip');
+  if(auto) auto.classList.toggle('active', state.timer.autoRestart);
+}
+
+/* ============ FOCUS (para D-pad en TV) ============ */
+function captureFocus(){
+  const el = document.activeElement;
+  if(!el || el === document.body) return null;
+  if(el.dataset && el.dataset.focusIndex !== undefined) return {kind:'slot', index: el.dataset.focusIndex};
+  if(el.dataset && el.dataset.team) return {kind:'team', team: el.dataset.team};
+  return null;
+}
+function restoreFocus(t){
+  if(!t) return;
+  let el = null;
+  if(t.kind === 'slot') el = document.querySelector(`.slot[data-focus-index="${t.index}"]`);
+  else if(t.kind === 'team') el = document.querySelector(`.control-badge[data-team="${t.team}"]`);
+  if(el) try{ el.focus(); }catch(e){}
+}
+
+/* ============ RENDER ============ */
+function render(opts = {}){
+  const focusToken = opts.keepFocus ? captureFocus() : (state.tvMode ? captureFocus() : null);
+
+  document.getElementById('cardNum').textContent = state.cardIndex + 1;
+  document.getElementById('totalCards').textContent = CARDS.length;
+  document.getElementById('questionBox').textContent = card().q;
+
+  const board = document.getElementById('answerBoard');
+  board.innerHTML = '';
+  card().a.forEach((ans,i)=>{
+    const rev = state.revealed[i];
+    const d = document.createElement('div');
+    d.className = 'slot' + (rev ? ' revealed' : '');
+    d.tabIndex = 0;
+    d.dataset.focusIndex = i;
+    d.onclick = ()=> toggleReveal(i);
+    d.addEventListener('keydown', e=>{
+      if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        e.stopPropagation();
+        toggleReveal(i);
+      }
+    });
+    d.innerHTML = `
+      <div class="slot-number">${i+1}</div>
+      <div class="slot-answer">${rev ? ans[0] : '• • • • •'}</div>
+      <div class="slot-points">${rev ? ans[1] : ''}</div>`;
+    board.appendChild(d);
+  });
+
+  const st = document.getElementById('strikes');
+  st.innerHTML = '';
+  for(let i=0;i<3;i++){
+    const m = document.createElement('div');
+    m.className = 'strike-mark' + (i < state.strikes ? ' active' : '');
+    m.textContent = i < state.strikes ? '✕' : (i+1);
+    st.appendChild(m);
+  }
+
+  document.getElementById('roundPoints').textContent = roundPoints();
+  document.getElementById('scoreA').textContent = state.scores.A;
+  document.getElementById('scoreB').textContent = state.scores.B;
+  document.getElementById('nameA').textContent = state.names.A;
+  document.getElementById('nameB').textContent = state.names.B;
+
+  document.getElementById('teamAEl').classList.toggle('control', state.control === 'A');
+  document.getElementById('teamBEl').classList.toggle('control', state.control === 'B');
+  document.getElementById('controlA').textContent = state.control === 'A' ? '👑 EN CONTROL' : 'SIN CONTROL';
+  document.getElementById('controlB').textContent = state.control === 'B' ? '👑 EN CONTROL' : 'SIN CONTROL';
+
+  const sb = document.getElementById('soundBtn');
+  sb.textContent = state.sound ? '🔊' : '🔇';
+  sb.classList.toggle('off', !state.sound);
+
+  const tb = document.getElementById('tvBtn');
+  tb.classList.toggle('active', state.tvMode);
+
+  updateTimerDisplay();
+  restoreFocus(focusToken);
+
+  // En desktop, después de togglear una respuesta, el slot se queda con foco
+  // y eso rompe los atajos globales de Space/S. Lo soltamos.
+  if(!state.tvMode && document.activeElement && document.activeElement.classList.contains('slot')){
+    try{ document.activeElement.blur(); }catch(e){}
+  }
+}
+
+/* ============ ACCIONES ============ */
+function toggleSound(){
+  state.sound = !state.sound;
+  if(state.sound) playSound('reveal');
+  save(); render();
+}
+function toggleTvMode(){
+  state.tvMode = !state.tvMode;
+  document.body.classList.toggle('tv-mode', state.tvMode);
+  ['nameA','nameB'].forEach(id=>{
+    const el = document.getElementById(id);
+    el.setAttribute('contenteditable', state.tvMode ? 'false' : 'true');
+    if(state.tvMode) el.setAttribute('tabindex', '-1');
+    else el.removeAttribute('tabindex');
+  });
+  save(); render();
+  if(state.tvMode){
+    setTimeout(()=>{
+      const target = document.querySelector('.control-badge');
+      if(target) target.focus();
+    }, 50);
+  }
+}
+
+function toggleReveal(i){
+  if(state.revealed[i]){
+    state.revealed[i] = false;
+  }else{
+    state.revealed[i] = true;
+    playSound('reveal');
+    if(state.revealed.every(Boolean)) pauseTimer();
+    else onAnswerGiven();
+  }
+  save(); render();
+}
+
+function addStrike(){
+  if(state.strikes >= 3) return;
+  state.strikes++;
+  playSound('strike');
+  if(state.strikes < 3) onAnswerGiven();
+  else pauseTimer();
+  save(); render();
+  if(state.strikes === 3){
+    const other = state.control === 'A' ? 'B' : 'A';
+    setTimeout(()=>{
+      showOverlay('¡STEAL!', `3 strikes. ${state.names[other]} tiene UNA oportunidad de robo.`);
+    }, 400);
+  }
+}
+
+function setControl(team){ state.control = team; resetTimer(false); save(); render(); }
+function adjustScore(team, delta){ state.scores[team] = Math.max(0, state.scores[team] + delta); save(); render(); }
+
+function nextQuestion(){
+  state.cardIndex = (state.cardIndex + 1) % CARDS.length;
+  state.revealed = new Array(card().a.length).fill(false);
+  state.strikes = 0;
+  resetTimer(false);
+  save(); render();
+}
+function prevQuestion(){
+  if(state.cardIndex === 0) return;
+  state.cardIndex--;
+  state.revealed = new Array(card().a.length).fill(false);
+  state.strikes = 0;
+  resetTimer(false);
+  save(); render();
+}
+function revealAll(){
+  state.revealed = state.revealed.map(()=> true);
+  playSound('reveal');
+  pauseTimer();
+  save(); render();
+}
+function resetRound(){
+  if(state.strikes > 0 || state.revealed.some(Boolean)){
+    if(!confirm('¿Reiniciar la ronda actual?')) return;
+  }
+  state.revealed = new Array(card().a.length).fill(false);
+  state.strikes = 0;
+  resetTimer(false);
+  save(); render();
+}
+function resetGame(){
+  if(!confirm('¿Reiniciar TODO el juego? Se perderán puntos y nombres.')) return;
+  const sound = state.sound;
+  const tv = state.tvMode;
+  state = freshState();
+  state.sound = sound;
+  state.tvMode = tv;
+  state.revealed = new Array(card().a.length).fill(false);
+  resetTimer(false);
+  save(); render();
+}
+function endRound(team){
+  const pts = roundPoints();
+  state.scores[team] += pts;
+  pauseTimer();
+  let winner = false;
+  if(!state.gameWon && state.scores[team] >= TARGET){
+    state.gameWon = true;
+    winner = true;
+  }
+  if(winner){
+    playSound('champion');
+    showOverlay(`👑 ¡${state.names[team]} CAMPEÓN!`, `Llegó a ${state.scores[team]} puntos. ¡Ganó la partida!`);
+    pendingAdvance = false;
+  }else{
+    playSound('round');
+    showOverlay(`🏆 Ronda para ${state.names[team]}`, `+${pts} puntos · Total: ${state.scores[team]}`);
+    pendingAdvance = true;
+  }
+  save(); render();
+}
+
+function showOverlay(t, x){
+  document.getElementById('overlayTitle').textContent = t;
+  document.getElementById('overlayText').textContent = x;
+  document.getElementById('overlay').classList.add('show');
+  // Foco automático en "Continuar" para el control remoto
+  setTimeout(()=>{
+    const b = document.querySelector('#overlay .btn-gold');
+    if(b) try{ b.focus(); }catch(e){}
+  }, 60);
+}
+function hideOverlay(){
+  document.getElementById('overlay').classList.remove('show');
+  if(pendingAdvance){
+    pendingAdvance = false;
+    nextQuestion();
+  }
+}
+
+/* ============ BADGES Y NOMBRES ============ */
+document.querySelectorAll('.control-badge').forEach(el=>{
+  el.tabIndex = 0;
+  el.addEventListener('keydown', e=>{
+    if(e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      e.stopPropagation();
+      setControl(el.dataset.team);
+    }
+  });
+});
+document.getElementById('nameA').addEventListener('blur', e=>{
+  state.names.A = e.target.textContent.trim() || 'Equipo A';
+  e.target.textContent = state.names.A;
+  save(); render();
+});
+document.getElementById('nameB').addEventListener('blur', e=>{
+  state.names.B = e.target.textContent.trim() || 'Equipo B';
+  e.target.textContent = state.names.B;
+  save(); render();
+});
+
+/* ============ ATAJOS DE TECLADO ============ */
+document.addEventListener('keydown', e=>{
+  const ov = document.getElementById('overlay');
+  if(ov.classList.contains('show')){
+    if(e.key === 'Enter' || e.key === ' ' || e.key === 'Escape'){ e.preventDefault(); hideOverlay(); }
+    return;
+  }
+  const a = document.activeElement;
+  const isEditable = a && (a.isContentEditable || a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
+  if(isEditable) return;
+
+  // Globales: Space solo si no hay botón/slot enfocado (los manejan nativo/stopPropagation)
+  if(e.key === ' ' && (!a || a === document.body)){
+    e.preventDefault();
+    addStrike();
+  }
+  else if(e.key === 's' || e.key === 'S'){ e.preventDefault(); addStrike(); }
+  else if(e.key === 'm' || e.key === 'M'){ e.preventDefault(); toggleSound(); }
+  else if(e.key === 't' || e.key === 'T'){ e.preventDefault(); toggleTimer(); }
+  else if(e.key >= '1' && e.key <= '7'){
+    const i = parseInt(e.key) - 1;
+    if(i < card().a.length){ e.preventDefault(); toggleReveal(i); }
+  }
+  // Flechas SOLO en desktop y sin foco (para no romper navegación D-pad en TV)
+  else if(!state.tvMode && a === document.body){
+    if(e.key === 'ArrowRight'){ e.preventDefault(); nextQuestion(); }
+    else if(e.key === 'ArrowLeft'){ e.preventDefault(); prevQuestion(); }
+  }
+});
+
+/* ============ INICIALIZAR ============ */
+if(state.revealed.length !== card().a.length){
+  state.revealed = new Array(card().a.length).fill(false);
+}
+document.body.classList.toggle('tv-mode', state.tvMode);
+if(state.tvMode){
+  ['nameA','nameB'].forEach(id=>{
+    const el = document.getElementById(id);
+    el.setAttribute('contenteditable','false');
+    el.setAttribute('tabindex','-1');
+  });
+}
+preloadSounds();
+render();
+</script>
+</body>
+</html>
